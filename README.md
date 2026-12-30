@@ -1,5 +1,11 @@
 # TeamForge — Digital Solution9 Engineering Portfolio
 
+<!-- DS9-discovery -->
+**Project management software with Kanban task boards — full-stack source code and local demo.**
+
+React, FastAPI and SQLite; workspace task management, due dates, comments and activity history. Explore the documented setup and scope before adapting it; local portfolio MVP, not a hosted production service.
+<!-- /DS9-discovery -->
+
 <!-- DS9-visitor-intro -->
 **Give teamwork a visible trail.**
 
