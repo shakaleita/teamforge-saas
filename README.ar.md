@@ -2,6 +2,10 @@
 
 # TeamForge — إدارة المشاريع والفرق
 
+
+![مخطط آلية عمل TeamForge](docs/portfolio-cover.svg)
+
+
 **الحلول الرقمية 9 | هندسة تطبيقات الويب**
 
 [النسخة الإنجليزية](README.md) · [تحميل الشفرة المصدرية](https://github.com/shakaleita/teamforge-saas/archive/refs/heads/main.zip) · [نتائج الاختبارات](https://github.com/shakaleita/teamforge-saas/actions)
