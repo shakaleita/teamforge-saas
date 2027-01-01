@@ -80,7 +80,7 @@ export default function ProjectExtras({request,refresh}) {
     } catch(err) {setStatus(`Action failed: ${err.message}`);} finally {setLoading(false);}
   }
   useEffect(()=>{if(CONFIG.auto){load();}},[]);
-  return <section className="panel enhancements" id="insights" aria-label="Advanced project tools">
+  return <><section className="panel enhancements" id="insights" aria-label="Advanced project tools">
     <div className="panelhead"><div><span className="eyebrow">ADVANCED TOOLS / VERSION 0.3</span><h2>{CONFIG.title}</h2><p className="insight-description">{CONFIG.description}</p></div><span className="chip">Live API</span></div>
     <form className="insight-form" onSubmit={load}>
       <div className="insight-inputs"><FieldSet fields={CONFIG.fields} values={filters} update={update(setFilters)}/></div>
@@ -90,5 +90,10 @@ export default function ProjectExtras({request,refresh}) {
     <Result data={data}/>
     {CONFIG.action&&<div className="insight-action"><h3>{CONFIG.action.title}</h3><form onSubmit={perform} className="insight-form"><div className="insight-inputs"><FieldSet fields={CONFIG.action.fields} values={actionFields} update={update(setActionFields)}/></div><button className="secondary" disabled={loading} type="submit">{loading?'Working…':'Run action'}</button></form><Result data={result}/></div>}
     {status&&<p role="status" className="insight-status">{status}</p>}
-  </section>;
+  </section><ReviewedWorkflow request={request}/></>;
+}
+function ReviewedWorkflow({request}){
+ const [workspace,setWorkspace]=useState(''),[data,setData]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ async function load(){setBusy(true);setData(null);try{if(!workspace.trim())throw Error('Enter a workspace name');setData(await request('/api/workspace-review?workspace='+encodeURIComponent(workspace)));setStatus('Loaded read-only workload review.');}catch(e){setStatus(e.message)}finally{setBusy(false)}}
+ return <section className="panel"><span className="eyebrow">WORKSPACE / PRIORITIES</span><h2>Workload focus review</h2><label>Workspace<input disabled={busy} maxLength="100" value={workspace} onChange={e=>{setWorkspace(e.target.value);setData(null)}}/></label><button disabled={busy} onClick={load}>Review workload</button>{data&&<div><div className="metrics">{[['Total',data.total],['Outstanding',data.outstanding],['Unassigned',data.unassigned],['Overdue',data.overdue]].map(([label,value])=><article className="stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}</div><h3>Focus list</h3>{data.focus.map(x=><article className="result" key={x.id}><b>{x.title}</b><p>{x.priority} · {x.status} · {x.assignee||'Unassigned'} · {x.due_date||'No deadline'}</p></article>)}</div>}<p role="status">{status}</p></section>
 }
