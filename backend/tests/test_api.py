@@ -144,3 +144,13 @@ def test_repeated_status_transition_is_idempotent_in_activity(client):
     assert client.patch(f"/api/items/{item['id']}",params={'status':'Review'}).status_code==200
     activity=client.get('/api/activity',params={'workspace':'Idempotency QA'}).json()
     assert [a['action'] for a in activity].count('status_changed')==1
+
+
+def test_workspace_review_focus_and_counts(client):
+    create(client,'Urgent task','Review QA',priority='Urgent',due_date='2020-01-01')
+    create(client,'Finished','Review QA',status='Done')
+    create(client,'Outside','Other QA',priority='Urgent')
+    r=client.get('/api/workspace-review',params={'workspace':'Review QA'}).json()
+    assert (r['total'],r['outstanding'],r['unassigned'],r['overdue'])==(2,1,1,1)
+    assert [x['title'] for x in r['focus']]==['Urgent task']
+    assert r['read_only']
