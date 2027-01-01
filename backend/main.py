@@ -300,3 +300,19 @@ def batch_task_status(payload:TaskBatch):
             con.execute('INSERT INTO task_activity(task_id,workspace,action,detail) VALUES(?,?,?,?)',(item.id,payload.workspace,'status_changed',f'{item.expected_status} → {item.status}'))
             changed+=1
         return {'processed':len(payload.changes),'changed':changed}
+
+
+@app.get('/api/workspace-review')
+def workspace_review(workspace:str=Query(min_length=1,max_length=100)):
+    """A read-only review of outstanding work in one selected workspace."""
+    with db() as con:
+        summary=con.execute("""SELECT COUNT(*) AS total,
+        COALESCE(SUM(CASE WHEN status!='Done' THEN 1 ELSE 0 END),0) AS outstanding,
+        COALESCE(SUM(CASE WHEN status!='Done' AND assignee='' THEN 1 ELSE 0 END),0) AS unassigned,
+        COALESCE(SUM(CASE WHEN status!='Done' AND due_date!='' AND due_date<date('now') THEN 1 ELSE 0 END),0) AS overdue
+        FROM tasks WHERE workspace=?""",(workspace,)).fetchone()
+        focus=[dict(r) for r in con.execute("""SELECT id,title,assignee,priority,status,due_date FROM tasks
+        WHERE workspace=? AND status!='Done' ORDER BY
+        CASE priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+        CASE WHEN due_date='' THEN 1 ELSE 0 END,due_date,id LIMIT 20""",(workspace,))]
+    return {'workspace':workspace,**dict(summary),'focus':focus,'read_only':True}
