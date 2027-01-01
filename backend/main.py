@@ -162,6 +162,7 @@ def create_item(item: Task):
 def change_status(item_id: int, status: Status):
     """Backward-compatible endpoint used by the original React dashboard."""
     with db() as con:
+        con.execute('BEGIN IMMEDIATE')
         current = row_or_404(con, item_id)
         if current['status'] == status:
             return current
@@ -274,3 +275,28 @@ def task_board(workspace:str|None=None):
             records=[dict(x) for x in con.execute('SELECT * FROM tasks ORDER BY id DESC')]
     return {'workspace':workspace,'columns':[{'status':status,'count':sum(x['status']==status for x in records),
             'tasks':[x for x in records if x['status']==status]} for status in STATUSES]}
+
+class BatchTaskChange(BaseModel):
+    id:int=Field(gt=0,strict=True)
+    expected_status:Status
+    status:Status
+class TaskBatch(BaseModel):
+    workspace:str=Field(min_length=1,max_length=100)
+    changes:list[BatchTaskChange]=Field(min_length=1,max_length=100)
+
+@app.post('/api/tasks/batch-status')
+def batch_task_status(payload:TaskBatch):
+    if len({x.id for x in payload.changes})!=len(payload.changes):
+        raise HTTPException(422,'Duplicate task ID')
+    with db() as con:
+        con.execute('BEGIN IMMEDIATE')
+        changed=0
+        for item in payload.changes:
+            task=row_or_404(con,item.id)
+            if task['workspace']!=payload.workspace or task['status']!=item.expected_status:
+                raise HTTPException(409,'Workspace or task status changed')
+            if item.status==item.expected_status:continue
+            con.execute('UPDATE tasks SET status=? WHERE id=?',(item.status,item.id))
+            con.execute('INSERT INTO task_activity(task_id,workspace,action,detail) VALUES(?,?,?,?)',(item.id,payload.workspace,'status_changed',f'{item.expected_status} → {item.status}'))
+            changed+=1
+        return {'processed':len(payload.changes),'changed':changed}
