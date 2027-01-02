@@ -3,6 +3,8 @@
 
 ![TeamForge — documented workflow diagram](docs/portfolio-cover.svg)
 
+![TeamForge running locally with synthetic sample data](docs/screenshot.png)
+
 
 [العربية](README.ar.md) · English edition
 
